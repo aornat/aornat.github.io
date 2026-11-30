@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CNN Demo</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --elevated: #1c253b;
+      --border: #2a3652;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Header & Minimal Color Legend */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    /* Card-level inline controls */
+    .card-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ctrl-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-right: 2px;
+    }
+
+    button, select {
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--muted);
+      background: #25314d;
+    }
+
+    button.act-cyan    { border-color: var(--cyan);    color: var(--cyan);    background: rgba(56, 189, 248, 0.15); }
+    button.act-amber   { border-color: var(--amber);   color: var(--amber);   background: rgba(245, 158, 11, 0.15); }
+    button.act-violet  { border-color: var(--violet);  color: var(--violet);  background: rgba(168, 85, 247, 0.15); }
+    button.act-emerald { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.15); }
+    button.act-rose    { border-color: var(--rose);    color: var(--rose);    background: rgba(244, 63, 94, 0.15); }
+
+    /* 4-Step Horizontal Classroom Pipeline */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 14px;
+      padding: 16px 20px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 1220px) {
+      main {
+        grid-template-columns: 1fr 1.18fr 1.08fr 0.96fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card.top-cyan    { border-top: 3px solid var(--cyan); }
+    .card.top-amber   { border-top: 3px solid var(--amber); }
+    .card.top-violet  { border-top: 3px solid var(--violet); }
+    .card.top-emerald { border-top: 3px solid var(--emerald); }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .dim-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .canvas-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 4px;
+      cursor: crosshair;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* 3x3 Kernel Matrix Box */
+    .kernel-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .kernel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 28px);
+      gap: 3px;
+    }
+
+    .k-cell {
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+    }
+
+    .k-pos  { color: var(--amber); border-color: rgba(245, 158, 11, 0.45); }
+    .k-neg  { color: var(--rose);  border-color: rgba(244, 63, 94, 0.45); }
+    .k-zero { color: var(--muted); }
+
+    .kernel-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Live Formula / Readout Bars */
+    .formula-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: center;
+      color: var(--text);
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Spatial Hierarchy 3-Bar Motif Readout (Step 3) */
+    .motif-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .motif-header {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--violet);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .mini-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .mini-bar-name {
+      width: 118px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .mini-bar-track {
+      flex: 1;
+      height: 7px;
+      background: var(--elevated);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      background: var(--violet);
+      transition: width 0.18s ease;
+    }
+
+    /* Step 4 Classification Bars */
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prob-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prob-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .prob-track {
+      height: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      background: #475569;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .prob-fill.winner {
+      background: var(--emerald);
+    }
+
+    .pred-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .loss-panel {
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .loss-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--rose);
+    }
+
+    .target-select {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 6px;
+      color: var(--text);
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header & Minimal Color Legend -->
+  <header>
+    <div class="title-wrap">
+      <h1>Convolutional Neural Network (CNN) Demo</h1>
+    </div>
+  </header>
+
+  <!-- 4-Step Pipeline -->
+  <main>
+    <!-- STEP 1: INPUT IMAGE (8x8) -->
+    <section class="card top-cyan">
+      <div class="card-header">
+        <span class="step-title" style="color:var(--cyan)">Step 1: Input Image</span>
+        <span class="dim-pill">8 × 8</span>
+      </div>
+
+      <div class="card-controls">
+        <div class="ctrl-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Shape:</span>
+            <button id="btn-shape-vertical" onclick="setPreset('vertical')">Vertical</button>
+            <button id="btn-shape-horizontal" onclick="setPreset('horizontal')">Horizontal</button>
+            <button id="btn-shape-cross" class="act-cyan" onclick="setPreset('cross')">Cross</button>
+            <button id="btn-shape-corner" onclick="setPreset('corner')">Corner</button>
+          </div>
+          <button onclick="clearInput()">Clear</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="canvas-input" width="240" height="240"></canvas>
+      </div>
+
+      <div class="formula-box" style="color:var(--cyan)">
+        Click/drag pixels
+      </div>
+    </section>
+
+    <!-- STEP 2: FEATURE MAP (CONV + ACTIVATION) -->
+    <section class="card top-amber">
+      <div class="card-header">
+        <span class="step-title" style="color:var(--amber)">Step 2: Conv & Activation</span>
+        <span class="dim-pill" id="pill-feat-dim">6 × 6</span>
+      </div>
+
+      <div class="card-controls">
+        <div class="ctrl-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Kernel:</span>
+            <button id="btn-kern-vertical" class="act-amber" onclick="setKernel('vertical')">Vertical</button>
+            <button id="btn-kern-horizontal" onclick="setKernel('horizontal')">Horizontal</button>
+            <button id="btn-kern-corner" onclick="setKernel('corner')">Corner</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Stride:</span>
+            <button id="btn-stride-1" class="act-amber" onclick="setStride(1)">1</button>
+            <button id="btn-stride-2" onclick="setStride(2)">2</button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label">Act:</span>
+            <button id="btn-act-relu" class="act-amber" onclick="setActivation('relu')">ReLU</button>
+            <button id="btn-act-linear" onclick="setActivation('linear')">Linear</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-label">Sliding Window:</span>
+          <div class="ctrl-group">
+            <button onclick="stepScan()">Step +1</button>
+            <button id="btn-auto" onclick="toggleAutoSlide()">▶ Auto-Slide</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kernel-panel">
+        <div class="kernel-grid" id="kernel-matrix"></div>
+        <div class="kernel-meta">
+          <span id="meta-kernel-name">Filter: Vertical (3×3)</span>
+          <span id="meta-stride-act">Stride: 1 • ReLU</span>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="canvas-feat" width="228" height="228"></canvas>
+      </div>
+
+      <div class="formula-box" id="conv-equation">
+        Match Score = 0.0 → After ReLU = 0.0
+      </div>
+    </section>
+
+    <!-- STEP 3: POOLED MAP (2x2) & SPATIAL HIERARCHY -->
+    <section class="card top-violet">
+      <div class="card-header">
+        <span class="step-title" style="color:var(--violet)">Step 3: Pooling (2×2)</span>
+        <span class="dim-pill" id="pill-pool-dim">3 × 3</span>
+      </div>
+
+      <div class="card-controls">
+        <div class="ctrl-row">
+          <span class="ctrl-label">Pooling Type:</span>
+          <div class="ctrl-group">
+            <button id="btn-pool-max" class="act-violet" onclick="setPoolingType('max')">Max Pool</button>
+            <button id="btn-pool-avg" onclick="setPoolingType('avg')">Average Pool</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="canvas-pool" width="210" height="210"></canvas>
+      </div>
+
+      <div class="formula-box" id="pool-equation" style="color:var(--violet)">
+        Hover cell to inspect 2×2 window
+      </div>
+
+      <div class="motif-box">
+        <div class="motif-header">
+          <span>Spatial Hierarchy Motifs</span>
+          <span>A4.3.9</span>
+        </div>
+        <div class="mini-bar-row">
+          <span class="mini-bar-name">Vertical Edges</span>
+          <div class="mini-bar-track"><div class="mini-bar-fill" id="motif-v" style="width:0%"></div></div>
+        </div>
+        <div class="mini-bar-row">
+          <span class="mini-bar-name">Horizontal Edges</span>
+          <div class="mini-bar-track"><div class="mini-bar-fill" id="motif-h" style="width:0%"></div></div>
+        </div>
+        <div class="mini-bar-row">
+          <span class="mini-bar-name">Corner / Junction</span>
+          <div class="mini-bar-track"><div class="mini-bar-fill" id="motif-c" style="width:0%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: OUTPUT CLASSIFICATION & CROSS-ENTROPY LOSS -->
+    <section class="card top-emerald">
+      <div class="card-header">
+        <span class="step-title" style="color:var(--emerald)">Step 4: Classification</span>
+        <span class="dim-pill">Softmax (4)</span>
+      </div>
+
+      <div class="pred-badge">
+        <span style="color:var(--muted)">Predicted Class:</span>
+        <span id="pred-label" style="color:var(--emerald);font-weight:700">Cross</span>
+      </div>
+
+      <div class="prob-list" id="prob-bars"></div>
+
+      <div class="loss-panel">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;">
+            <span>True Label:</span>
+            <select id="target-select" class="target-select" onchange="setTargetClass(this.value)">
+              <option value="0">Vertical</option>
+              <option value="1">Horizontal</option>
+              <option value="2" selected>Cross</option>
+              <option value="3">Corner</option>
+            </select>
+          </div>
+          <div style="color:var(--muted);font-size:11px;">Cross-Entropy Loss</div>
+        </div>
+        <div class="loss-val" id="loss-readout">0.00</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & APPLICATION STATE
+    // =========================================================================
+    const INPUT_SIZE = 8;
+    const KERNEL_SIZE = 3;
+    const CLASSES = ['Vertical', 'Horizontal', 'Cross', 'Corner'];
+
+    const KERNELS = {
+      vertical: [
+        [-1, 2, -1],
+        [-1, 2, -1],
+        [-1, 2, -1]
+      ],
+      horizontal: [
+        [-1, -1, -1],
+        [ 2,  2,  2],
+        [-1, -1, -1]
+      ],
+      corner: [
+        [ 2, -1, -1],
+        [ 2, -1, -1],
+        [ 2,  2,  2]
+      ]
+    };
+
+    const state = {
+      inputGrid: Array.from({ length: INPUT_SIZE }, () => Array(INPUT_SIZE).fill(0)),
+      preset: 'cross',
+      targetIdx: 2,
+      kernelName: 'vertical',
+      stride: 1,
+      activation: 'relu',
+      poolingType: 'max',
+      selectedFeatR: 0,
+      selectedFeatC: 0,
+      hoverPoolR: null,
+      hoverPoolC: null,
+      autoSlide: false,
+      slideTimer: null,
+      isDrawing: false,
+      drawValue: 1
+    };
+
+    // =========================================================================
+    // CORE CNN COMPUTATIONS (STRICT BOUNDS CHECKING FOR STRIDE 1 & 2)
+    // =========================================================================
+    function computeConvolution(grid, kernel, stride, activation) {
+      const featSize = Math.floor((INPUT_SIZE - KERNEL_SIZE) / stride) + 1;
+      const rawMap = Array.from({ length: featSize }, () => Array(featSize).fill(0));
+      const actMap = Array.from({ length: featSize }, () => Array(featSize).fill(0));
+
+      for (let r = 0; r < featSize; r++) {
+        for (let c = 0; c < featSize; c++) {
+          let sum = 0;
+          for (let kr = 0; kr < KERNEL_SIZE; kr++) {
+            for (let kc = 0; kc < KERNEL_SIZE; kc++) {
+              const inR = r * stride + kr;
+              const inC = c * stride + kc;
+              if (inR >= 0 && inR < INPUT_SIZE && inC >= 0 && inC < INPUT_SIZE) {
+                sum += grid[inR][inC] * kernel[kr][kc];
+              }
+            }
+          }
+          rawMap[r][c] = sum;
+          actMap[r][c] = activation === 'relu' ? Math.max(0, sum) : sum;
+        }
+      }
+      return { featSize, rawMap, actMap };
+    }
+
+    function computePool2x2(actMap, poolingType = 'max') {
+      const featSize = actMap.length;
+      const poolSize = Math.max(1, Math.ceil(featSize / 2));
+      const poolMap = Array.from({ length: poolSize }, () => Array(poolSize).fill(0));
+
+      for (let pr = 0; pr < poolSize; pr++) {
+        for (let pc = 0; pc < poolSize; pc++) {
+          const vals = [];
+          for (let dr = 0; dr < 2; dr++) {
+            for (let dc = 0; dc < 2; dc++) {
+              const fr = pr * 2 + dr;
+              const fc = pc * 2 + dc;
+              if (fr < featSize && fc < featSize) {
+                vals.push(actMap[fr][fc]);
+              }
+            }
+          }
+          if (vals.length === 0) {
+            poolMap[pr][pc] = 0;
+          } else if (poolingType === 'avg') {
+            const sum = vals.reduce((acc, v) => acc + v, 0);
+            poolMap[pr][pc] = sum / vals.length;
+          } else {
+            poolMap[pr][pc] = Math.max(...vals);
+          }
+        }
+      }
+      return { poolSize, poolMap };
+    }
+
+    function computeHierarchyAndClassification(grid, poolingType) {
+      // Bank of 3 learned filters (Vertical, Horizontal, Corner) with ReLU + 2x2 Pool
+      const vPool = computePool2x2(
+        computeConvolution(grid, KERNELS.vertical, 1, 'relu').actMap,
+        poolingType
+      ).poolMap;
+      const hPool = computePool2x2(
+        computeConvolution(grid, KERNELS.horizontal, 1, 'relu').actMap,
+        poolingType
+      ).poolMap;
+      const cPool = computePool2x2(
+        computeConvolution(grid, KERNELS.corner, 1, 'relu').actMap,
+        poolingType
+      ).poolMap;
+
+      const sumMap = (m) => m.flat().reduce((acc, v) => acc + v, 0);
+      // Scale factor keeps motif energy consistent whether Max or Average pooling is used
+      const scale = poolingType === 'avg' ? 1.85 : 1.0;
+      const vEnergy = sumMap(vPool) * scale;
+      const hEnergy = sumMap(hPool) * scale;
+      const cEnergy = sumMap(cPool) * scale;
+
+      // Spatial co-occurrence (IB A4.3.9: local edges -> spatial motifs)
+      const centerCross = ((vPool[1] ? vPool[1][1] : 0) + (hPool[1] ? hPool[1][1] : 0)) * scale;
+      const bottomLeftCorner = (cPool[2] ? (cPool[2][0] + cPool[2][1]) : 0) * scale;
+
+      // Normalized motif strengths for Step 3 visual bars (0-100%)
+      const vPct = Math.min(100, Math.round((vEnergy / 24) * 100));
+      const hPct = Math.min(100, Math.round((hEnergy / 24) * 100));
+      const cPct = Math.min(100, Math.round(((cEnergy * 0.6 + bottomLeftCorner * 1.4) / 26) * 100));
+
+      // Logits for [Vertical, Horizontal, Cross, Corner]
+      const logits = [
+        vEnergy * 1.35 - hEnergy * 0.85 - bottomLeftCorner * 0.5,
+        hEnergy * 1.35 - vEnergy * 0.85 - bottomLeftCorner * 0.5,
+        (vEnergy + hEnergy) * 0.65 + centerCross * 1.6 - bottomLeftCorner * 0.8,
+        bottomLeftCorner * 1.85 + cEnergy * 0.45 - centerCross * 1.1
+      ];
+
+      // Softmax probabilities
+      const maxLogit = Math.max(...logits);
+      const exps = logits.map((z) => Math.exp((z - maxLogit) * 0.35));
+      const expSum = exps.reduce((a, b) => a + b, 0);
+      const probs = exps.map((e) => e / expSum);
+
+      return { probs, vPct, hPct, cPct };
+    }
+
+    // =========================================================================
+    // STATE MUTATORS & CONTROLS
+    // =========================================================================
+    function setPreset(name, shouldRender = true) {
+      state.preset = name;
+      ['vertical', 'horizontal', 'cross', 'corner'].forEach((p) => {
+        const btn = document.getElementById(`btn-shape-${p}`);
+        if (btn) btn.className = p === name ? 'act-cyan' : '';
+      });
+
+      const targetMap = { vertical: 0, horizontal: 1, cross: 2, corner: 3 };
+      if (targetMap[name] !== undefined) {
+        state.targetIdx = targetMap[name];
+        const sel = document.getElementById('target-select');
+        if (sel) sel.value = String(state.targetIdx);
+      }
+
+      const g = Array.from({ length: INPUT_SIZE }, () => Array(INPUT_SIZE).fill(0));
+      if (name === 'vertical') {
+        for (let r = 1; r <= 6; r++) g[r][4] = 1;
+      } else if (name === 'horizontal') {
+        for (let c = 1; c <= 6; c++) g[4][c] = 1;
+      } else if (name === 'cross') {
+        for (let i = 1; i <= 6; i++) {
+          g[i][4] = 1;
+          g[4][i] = 1;
+        }
+      } else if (name === 'corner') {
+        for (let r = 1; r <= 6; r++) g[r][2] = 1;
+        for (let c = 2; c <= 6; c++) g[6][c] = 1;
+      }
+      state.inputGrid = g;
+      if (shouldRender) renderAll();
+    }
+
+    function clearInput() {
+      state.inputGrid = Array.from({ length: INPUT_SIZE }, () => Array(INPUT_SIZE).fill(0));
+      renderAll();
+    }
+
+    function setKernel(name, shouldRender = true) {
+      state.kernelName = name;
+      ['vertical', 'horizontal', 'corner'].forEach((k) => {
+        const btn = document.getElementById(`btn-kern-${k}`);
+        if (btn) btn.className = k === name ? 'act-amber' : '';
+      });
+      renderKernelMatrix();
+      if (shouldRender) renderAll();
+    }
+
+    function setStride(strideVal, shouldRender = true) {
+      state.stride = strideVal;
+      document.getElementById('btn-stride-1').className = strideVal === 1 ? 'act-amber' : '';
+      document.getElementById('btn-stride-2').className = strideVal === 2 ? 'act-amber' : '';
+      state.selectedFeatR = 0;
+      state.selectedFeatC = 0;
+      state.hoverPoolR = null;
+      state.hoverPoolC = null;
+      if (shouldRender) renderAll();
+    }
+
+    function setActivation(act, shouldRender = true) {
+      state.activation = act;
+      document.getElementById('btn-act-relu').className = act === 'relu' ? 'act-amber' : '';
+      document.getElementById('btn-act-linear').className = act === 'linear' ? 'act-amber' : '';
+      if (shouldRender) renderAll();
+    }
+
+    function setPoolingType(type, shouldRender = true) {
+      state.poolingType = type;
+      document.getElementById('btn-pool-max').className = type === 'max' ? 'act-violet' : '';
+      document.getElementById('btn-pool-avg').className = type === 'avg' ? 'act-violet' : '';
+      if (shouldRender) renderAll();
+    }
+
+    function setTargetClass(valStr) {
+      state.targetIdx = parseInt(valStr, 10) || 0;
+      renderAll();
+    }
+
+    function stepScan() {
+      const featSize = Math.floor((INPUT_SIZE - KERNEL_SIZE) / state.stride) + 1;
+      state.selectedFeatC++;
+      if (state.selectedFeatC >= featSize) {
+        state.selectedFeatC = 0;
+        state.selectedFeatR = (state.selectedFeatR + 1) % featSize;
+      }
+      renderAll();
+    }
+
+    function toggleAutoSlide() {
+      state.autoSlide = !state.autoSlide;
+      const btn = document.getElementById('btn-auto');
+      btn.textContent = state.autoSlide ? '❚❚ Pause' : '▶ Auto-Slide';
+      btn.className = state.autoSlide ? 'act-cyan' : '';
+      if (state.autoSlide) {
+        state.slideTimer = setInterval(stepScan, 350);
+      } else {
+        clearInterval(state.slideTimer);
+      }
+    }
+
+    // =========================================================================
+    // CANVAS & DOM RENDERERS
+    // =========================================================================
+    function formatNum(v) {
+      return Number.isInteger(v) ? String(v) : v.toFixed(1);
+    }
+
+    function renderKernelMatrix() {
+      const container = document.getElementById('kernel-matrix');
+      if (!container) return;
+      const k = KERNELS[state.kernelName];
+      container.innerHTML = '';
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const val = k[r][c];
+          const div = document.createElement('div');
+          div.className = 'k-cell ' + (val > 0 ? 'k-pos' : val < 0 ? 'k-neg' : 'k-zero');
+          div.textContent = val > 0 ? `+${val}` : `${val}`;
+          container.appendChild(div);
+        }
+      }
+    }
+
+    function renderAll() {
+      const kernel = KERNELS[state.kernelName];
+      const { featSize, rawMap, actMap } = computeConvolution(
+        state.inputGrid,
+        kernel,
+        state.stride,
+        state.activation
+      );
+      const { poolSize, poolMap } = computePool2x2(actMap, state.poolingType);
+
+      // Clamp active indices safely
+      state.selectedFeatR = Math.min(state.selectedFeatR, featSize - 1);
+      state.selectedFeatC = Math.min(state.selectedFeatC, featSize - 1);
+      if (state.hoverPoolR !== null && state.hoverPoolR >= poolSize) state.hoverPoolR = null;
+      if (state.hoverPoolC !== null && state.hoverPoolC >= poolSize) state.hoverPoolC = null;
+
+      // Update headers & dimension pills
+      document.getElementById('pill-feat-dim').textContent = `${featSize} × ${featSize}`;
+      document.getElementById('pill-pool-dim').textContent = `${poolSize} × ${poolSize}`;
+      const capKernel = state.kernelName.charAt(0).toUpperCase() + state.kernelName.slice(1);
+      const capAct = state.activation === 'relu' ? 'ReLU' : 'Linear';
+      document.getElementById('meta-kernel-name').textContent = `Filter: ${capKernel} (3×3)`;
+      document.getElementById('meta-stride-act').textContent = `Stride: ${state.stride} • ${capAct}`;
+
+      // Draw Steps 1, 2, 3 canvases
+      drawStep1Input();
+      drawStep2FeatureMap(actMap, featSize);
+      drawStep3PooledMap(poolMap, poolSize);
+
+      // Update Step 2 Dot-Product Equation
+      const zVal = rawMap[state.selectedFeatR][state.selectedFeatC];
+      const aVal = actMap[state.selectedFeatR][state.selectedFeatC];
+      document.getElementById('conv-equation').innerHTML =
+        `Match Score = <span style="color:var(--amber);font-weight:700">${zVal.toFixed(1)}</span> → After ${capAct} = <span style="color:var(--emerald);font-weight:700">${aVal.toFixed(1)}</span>`;
+
+      // Update Step 3 Pooling Equation
+      const poolEqEl = document.getElementById('pool-equation');
+      if (state.hoverPoolR !== null && state.hoverPoolC !== null) {
+        const vals = [];
+        for (let dr = 0; dr < 2; dr++) {
+          for (let dc = 0; dc < 2; dc++) {
+            const fr = state.hoverPoolR * 2 + dr;
+            const fc = state.hoverPoolC * 2 + dc;
+            if (fr < featSize && fc < featSize) {
+              vals.push(actMap[fr][fc]);
+            }
+          }
+        }
+        const fmtVals = vals.map(formatNum).join(', ');
+        if (state.poolingType === 'max') {
+          const maxVal = Math.max(...vals);
+          poolEqEl.innerHTML =
+            `Max([${fmtVals}]) = <span style="color:var(--emerald);font-weight:700">${formatNum(maxVal)}</span>`;
+        } else {
+          const avgVal = vals.reduce((a, b) => a + b, 0) / vals.length;
+          poolEqEl.innerHTML =
+            `Avg([${fmtVals}]) = <span style="color:var(--violet);font-weight:700">${avgVal.toFixed(2)}</span>`;
+        }
+      } else {
+        poolEqEl.textContent = 'Hover cell to inspect 2×2 window';
+      }
+
+      // Update Step 3 Motifs & Step 4 Classification / Cross-Entropy Loss
+      const { probs, vPct, hPct, cPct } = computeHierarchyAndClassification(
+        state.inputGrid,
+        state.poolingType
+      );
+      document.getElementById('motif-v').style.width = `${vPct}%`;
+      document.getElementById('motif-h').style.width = `${hPct}%`;
+      document.getElementById('motif-c').style.width = `${cPct}%`;
+
+      renderStep4Output(probs);
+    }
+
+    function drawStep1Input() {
+      const canvas = document.getElementById('canvas-input');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const cell = W / INPUT_SIZE;
+
+      ctx.clearRect(0, 0, W, W);
+
+      for (let r = 0; r < INPUT_SIZE; r++) {
+        for (let c = 0; c < INPUT_SIZE; c++) {
+          const val = state.inputGrid[r][c];
+          ctx.fillStyle = val > 0 ? '#e2e8f0' : '#0f1524';
+          ctx.fillRect(c * cell, r * cell, cell, cell);
+
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(c * cell, r * cell, cell, cell);
+
+          ctx.fillStyle = val > 0 ? '#0b0f19' : '#475569';
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(val, c * cell + cell / 2, r * cell + cell / 2);
+        }
+      }
+
+      // Active 3x3 receptive field box in Cyan (#38bdf8)
+      const patchR = state.selectedFeatR * state.stride;
+      const patchC = state.selectedFeatC * state.stride;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.fillRect(patchC * cell, patchR * cell, 3 * cell, 3 * cell);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(patchC * cell + 1, patchR * cell + 1, 3 * cell - 2, 3 * cell - 2);
+    }
+
+    function drawStep2FeatureMap(actMap, featSize) {
+      const canvas = document.getElementById('canvas-feat');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const cell = W / featSize;
+
+      ctx.clearRect(0, 0, W, W);
+
+      for (let r = 0; r < featSize; r++) {
+        for (let c = 0; c < featSize; c++) {
+          const val = actMap[r][c];
+          if (val > 0.01) {
+            const alpha = Math.min(0.92, 0.18 + val / 6.5);
+            ctx.fillStyle = `rgba(245, 158, 11, ${alpha})`;
+          } else if (val < -0.01) {
+            const alpha = Math.min(0.85, 0.18 + Math.abs(val) / 6.5);
+            ctx.fillStyle = `rgba(244, 63, 94, ${alpha})`;
+          } else {
+            ctx.fillStyle = '#0f1524';
+          }
+
+          ctx.fillRect(c * cell, r * cell, cell, cell);
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(c * cell, r * cell, cell, cell);
+
+          ctx.fillStyle = val > 2.8 ? '#0b0f19' : '#e2e8f0';
+          ctx.font = `bold ${featSize <= 3 ? 15 : 12}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(formatNum(val), c * cell + cell / 2, r * cell + cell / 2);
+        }
+      }
+
+      // Selected Step 2 cell outline in Cyan
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(
+        state.selectedFeatC * cell + 1,
+        state.selectedFeatR * cell + 1,
+        cell - 2,
+        cell - 2
+      );
+
+      // Step 3 Mouseover Overlay: 2x2 Violet Window (+ Emerald Winning Max Cell(s) in Max Pool mode)
+      if (state.hoverPoolR !== null && state.hoverPoolC !== null) {
+        const startR = state.hoverPoolR * 2;
+        const startC = state.hoverPoolC * 2;
+        const spanR = Math.min(2, featSize - startR);
+        const spanC = Math.min(2, featSize - startC);
+
+        // Violet 2x2 window outline
+        ctx.fillStyle = 'rgba(168, 85, 247, 0.2)';
+        ctx.fillRect(startC * cell, startR * cell, spanC * cell, spanR * cell);
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(startC * cell + 1, startR * cell + 1, spanC * cell - 2, spanR * cell - 2);
+
+        if (state.poolingType === 'max') {
+          let maxVal = -Infinity;
+          for (let dr = 0; dr < spanR; dr++) {
+            for (let dc = 0; dc < spanC; dc++) {
+              const v = actMap[startR + dr][startC + dc];
+              if (v > maxVal) maxVal = v;
+            }
+          }
+
+          // Highlight all cells matching maxVal in Emerald
+          ctx.save();
+          ctx.shadowColor = '#10b981';
+          ctx.shadowBlur = 8;
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 3;
+          for (let dr = 0; dr < spanR; dr++) {
+            for (let dc = 0; dc < spanC; dc++) {
+              if (Math.abs(actMap[startR + dr][startC + dc] - maxVal) < 1e-6) {
+                ctx.strokeRect(
+                  (startC + dc) * cell + 2,
+                  (startR + dr) * cell + 2,
+                  cell - 4,
+                  cell - 4
+                );
+              }
+            }
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawStep3PooledMap(poolMap, poolSize) {
+      const canvas = document.getElementById('canvas-pool');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const cell = W / poolSize;
+
+      ctx.clearRect(0, 0, W, W);
+
+      for (let r = 0; r < poolSize; r++) {
+        for (let c = 0; c < poolSize; c++) {
+          const val = poolMap[r][c];
+          if (val > 0.01) {
+            const alpha = Math.min(0.95, 0.22 + val / 6.5);
+            ctx.fillStyle = `rgba(168, 85, 247, ${alpha})`;
+          } else {
+            ctx.fillStyle = '#0f1524';
+          }
+
+          ctx.fillRect(c * cell, r * cell, cell, cell);
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(c * cell, r * cell, cell, cell);
+
+          ctx.fillStyle = val > 2.8 ? '#0b0f19' : '#e2e8f0';
+          ctx.font = 'bold 14px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(formatNum(val), c * cell + cell / 2, r * cell + cell / 2);
+        }
+      }
+
+      if (state.hoverPoolR !== null && state.hoverPoolC !== null) {
+        ctx.strokeStyle = state.poolingType === 'max' ? '#10b981' : '#a855f7';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(
+          state.hoverPoolC * cell + 1.5,
+          state.hoverPoolR * cell + 1.5,
+          cell - 3,
+          cell - 3
+        );
+      }
+    }
+
+    function renderStep4Output(probs) {
+      let bestIdx = 0;
+      for (let i = 1; i < probs.length; i++) {
+        if (probs[i] > probs[bestIdx]) bestIdx = i;
+      }
+      document.getElementById('pred-label').textContent = CLASSES[bestIdx];
+
+      const listEl = document.getElementById('prob-bars');
+      listEl.innerHTML = '';
+      probs.forEach((p, i) => {
+        const pct = Math.round(p * 100);
+        const isWinner = i === bestIdx;
+        const item = document.createElement('div');
+        item.className = 'prob-item';
+        item.innerHTML = `
+          <div class="prob-top">
+            <span style="color:${isWinner ? 'var(--emerald)' : 'var(--text)'};font-weight:${isWinner ? '700' : '400'}">${CLASSES[i]}</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="prob-track">
+            <div class="prob-fill ${isWinner ? 'winner' : ''}" style="width:${pct}%"></div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      // Cross-Entropy Loss: -ln(p_true)
+      const loss = -Math.log(Math.max(1e-6, probs[state.targetIdx]));
+      document.getElementById('loss-readout').textContent = loss.toFixed(2);
+    }
+
+    // =========================================================================
+    // POINTER & TOUCH INTERACTION HANDLERS
+    // =========================================================================
+    function attachCanvasEvents() {
+      const inputCanvas = document.getElementById('canvas-input');
+      const featCanvas = document.getElementById('canvas-feat');
+      const poolCanvas = document.getElementById('canvas-pool');
+
+      function getGridCoords(canvas, clientX, clientY, gridDim) {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor(((clientX - rect.left) / rect.width) * gridDim);
+        const r = Math.floor(((clientY - rect.top) / rect.height) * gridDim);
+        return { r, c };
+      }
+
+      // Step 1: Click & drag to toggle/paint pixels
+      inputCanvas.addEventListener('mousedown', (e) => {
+        const { r, c } = getGridCoords(inputCanvas, e.clientX, e.clientY, INPUT_SIZE);
+        if (r >= 0 && r < INPUT_SIZE && c >= 0 && c < INPUT_SIZE) {
+          state.isDrawing = true;
+          state.drawValue = state.inputGrid[r][c] ? 0 : 1;
+          state.inputGrid[r][c] = state.drawValue;
+          renderAll();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        state.isDrawing = false;
+      });
+
+      inputCanvas.addEventListener('mousemove', (e) => {
+        if (!state.isDrawing) return;
+        const { r, c } = getGridCoords(inputCanvas, e.clientX, e.clientY, INPUT_SIZE);
+        if (r >= 0 && r < INPUT_SIZE && c >= 0 && c < INPUT_SIZE) {
+          if (state.inputGrid[r][c] !== state.drawValue) {
+            state.inputGrid[r][c] = state.drawValue;
+            renderAll();
+          }
+        }
+      });
+
+      inputCanvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const t = e.touches[0];
+        const { r, c } = getGridCoords(inputCanvas, t.clientX, t.clientY, INPUT_SIZE);
+        if (r >= 0 && r < INPUT_SIZE && c >= 0 && c < INPUT_SIZE) {
+          state.isDrawing = true;
+          state.drawValue = state.inputGrid[r][c] ? 0 : 1;
+          state.inputGrid[r][c] = state.drawValue;
+          renderAll();
+        }
+      }, { passive: false });
+
+      inputCanvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!state.isDrawing) return;
+        const t = e.touches[0];
+        const { r, c } = getGridCoords(inputCanvas, t.clientX, t.clientY, INPUT_SIZE);
+        if (r >= 0 && r < INPUT_SIZE && c >= 0 && c < INPUT_SIZE) {
+          if (state.inputGrid[r][c] !== state.drawValue) {
+            state.inputGrid[r][c] = state.drawValue;
+            renderAll();
+          }
+        }
+      }, { passive: false });
+
+      inputCanvas.addEventListener('touchend', () => {
+        state.isDrawing = false;
+      });
+
+      // Step 2: Hover or click cell to move 3x3 receptive field in Step 1
+      function handleFeatInspect(clientX, clientY) {
+        const featSize = Math.floor((INPUT_SIZE - KERNEL_SIZE) / state.stride) + 1;
+        const { r, c } = getGridCoords(featCanvas, clientX, clientY, featSize);
+        if (r >= 0 && r < featSize && c >= 0 && c < featSize) {
+          if (state.selectedFeatR !== r || state.selectedFeatC !== c) {
+            state.selectedFeatR = r;
+            state.selectedFeatC = c;
+            renderAll();
+          }
+        }
+      }
+
+      featCanvas.addEventListener('mousemove', (e) => handleFeatInspect(e.clientX, e.clientY));
+      featCanvas.addEventListener('mousedown', (e) => handleFeatInspect(e.clientX, e.clientY));
+      featCanvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handleFeatInspect(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+
+      // Step 3: Hover or touch cell to highlight 2x2 window & max winner in Step 2
+      function handlePoolInspect(clientX, clientY) {
+        const featSize = Math.floor((INPUT_SIZE - KERNEL_SIZE) / state.stride) + 1;
+        const poolSize = Math.max(1, Math.ceil(featSize / 2));
+        const { r, c } = getGridCoords(poolCanvas, clientX, clientY, poolSize);
+        if (r >= 0 && r < poolSize && c >= 0 && c < poolSize) {
+          if (state.hoverPoolR !== r || state.hoverPoolC !== c) {
+            state.hoverPoolR = r;
+            state.hoverPoolC = c;
+            renderAll();
+          }
+        }
+      }
+
+      poolCanvas.addEventListener('mousemove', (e) => handlePoolInspect(e.clientX, e.clientY));
+      poolCanvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handlePoolInspect(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      poolCanvas.addEventListener('mouseleave', () => {
+        if (state.hoverPoolR !== null || state.hoverPoolC !== null) {
+          state.hoverPoolR = null;
+          state.hoverPoolC = null;
+          renderAll();
+        }
+      });
+    }
+
+    // =========================================================================
+    // SAFE INITIALIZATION ON DOM CONTENT LOADED
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderKernelMatrix();
+      attachCanvasEvents();
+      setPreset('cross', true);
+    });
+  </script>
+</body>
+</html>
